@@ -368,6 +368,18 @@
           )
           "the base shell carries zero or several `arrow` derivations — a second package set is leaking in";
 
+        # One `gargle`, the overridden one. googledrive (in the standard set) and
+        # ojoutils (built in its own flake) both depend on gargle; if either
+        # carries a different gargle, R_LIBS_SITE holds two and R loads
+        # whichever comes first.
+        opi-shell-one-gargle = let
+          garglesOf = p: builtins.filter (d: builtins.match "r-gargle-.*" (d.name or "") != null) (p.propagatedBuildInputs or []);
+          usesOverride = p: builtins.all (d: d.drvPath == pkgs.rPackages.gargle.drvPath) (garglesOf p) && garglesOf p != [];
+        in
+          check "opi-shell-one-gargle"
+          (usesOverride pkgs.rPackages.googledrive && usesOverride pkgs.rPackages.ojoutils)
+          "googledrive or ojoutils carries a gargle other than the overlay's — sync the override in the ojoutils flake and re-lock it";
+
         # The private-package dev shells: one per org package, each carrying that
         # package so its propagated deps land on R_LIBS_SITE.
         opi-private-dev-shells =

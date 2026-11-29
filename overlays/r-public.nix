@@ -18,4 +18,22 @@
         ARROW_USE_PKG_CONFIG = "true";
       };
   });
+
+  # CRAN gargle 1.7.0 skips Application Default Credentials (ADC) files of type
+  # `impersonated_service_account` (r-lib/gargle#266), so R cannot use the ADC
+  # file that `gcloud auth application-default login
+  # --impersonate-service-account` writes. Build r-lib/gargle#311, rebased onto
+  # gargle main, from a fork until a CRAN release includes it. The ojoutils
+  # flake carries the same override, so a shell holds one gargle; the
+  # opi-shell-one-gargle check fails if the two drift apart.
+  gargle = pkgs.rPackages.gargle.overrideAttrs (old: {
+    name = "r-gargle-1.7.0.9000";
+    version = "1.7.0.9000";
+    src = pkgs.fetchFromGitHub {
+      owner = "anthonyokc";
+      repo = "gargle";
+      rev = "2b1ce83eab81dbfde4133f1a0be1c5c3fb903ac9";
+      hash = "sha256-O+Oak6ErQXGXpHdTBsdQ5mUBPIwsYMh6+8KjPX6XAh8=";
+    };
+  });
 }
