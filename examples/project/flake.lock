@@ -96,11 +96,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1790898470,
-        "narHash": "sha256-zTwuwezD0w3hpga6a6P8emidzAZFyWqlNeRBlpWOOl8=",
+        "lastModified": 1793576659,
+        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "rev": "024633cd702b10285db5cb19b40ad48d2399ba60",
+        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
         "type": "github"
       },
       "original": {
@@ -232,16 +232,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1792187660,
-        "narHash": "sha256-uWOEMQTL0P1ZPKUBJIZP3LWW5x3gYdOLQn1gv632Cno=",
+        "lastModified": 1797252704,
+        "narHash": "sha256-ueHb1d286chj9zh0JXD3PadGHhGRMZ0u8yaejzCXn5M=",
         "owner": "openjusticeok",
         "repo": "ojoutils",
-        "rev": "6a12b50a68d3a58103be40e5f478ca8af976cb37",
+        "rev": "0037d22a438365839a58976e2d1a7cdd09412880",
         "type": "github"
       },
       "original": {
         "owner": "openjusticeok",
-        "ref": "ojoutils-v0.3.1",
+        "ref": "feat-gcs-transfers",
         "repo": "ojoutils",
         "type": "github"
       }
