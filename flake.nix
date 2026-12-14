@@ -40,7 +40,7 @@
       inputs.ojodb.follows = "ojodb";
     };
     ojoutils = {
-      url = "github:openjusticeok/ojoutils/ojoutils-v0.3.1";
+      url = "github:openjusticeok/ojoutils/feat-gcs-transfers";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     ojoregex = {
