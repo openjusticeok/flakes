@@ -220,11 +220,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796945401,
-        "narHash": "sha256-r/9dGOy51dKZpnrKIO3ywHe4eSlEtSt7Tx8sqcxilSk=",
+        "lastModified": 1797248490,
+        "narHash": "sha256-CPmavMuqbwc1zInna/uJWnpYcI5PjFp0n2VxFH2UlhM=",
         "owner": "openjusticeok",
         "repo": "ojoutils",
-        "rev": "8074da233ae01cffb4d59cfa5387430fe711ed4d",
+        "rev": "e04a6bdff67fa699822147f0c5f57d8ebcce7b80",
         "type": "github"
       },
       "original": {
