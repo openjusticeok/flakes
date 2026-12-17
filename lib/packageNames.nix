@@ -34,6 +34,7 @@
     "knitr"
     # data I/O + quality
     "readxl"
+    "fastexcel" # not on CRAN; overlays/r-public.nix builds it from GitHub
     "googledrive"
     "pointblank"
     # data platform

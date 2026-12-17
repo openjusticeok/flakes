@@ -6,12 +6,15 @@
 # its contract. Each check is a trivial derivation gated on an assertion, so a red
 # build means the assertion failed — not that some other build produced $out.
 #
-# One check does build: `opi-env-loads-transitive-deps`, because "the packages
+# Two checks do build: `opi-env-loads-transitive-deps`, because "the packages
 # actually load" is not an eval-time fact (it is the check that catches a broken
-# R_LIBS_SITE or a missing org set). It is scoped to x86_64-linux on purpose:
-# the composition bug it guards is platform-independent, so building the closure
-# on three platforms would triple CI cost for no new signal. Widen it once the
-# org cache is subscribed everywhere (P2).
+# R_LIBS_SITE or a missing org set), and `opi-env-reads-excel`, because
+# fastexcel's Rust build is the one package the overlay compiles from GitHub.
+# That check reads a workbook and writes one.
+# Both are scoped to x86_64-linux on purpose: the bugs they guard are
+# platform-independent, so building the closure on three platforms would triple
+# CI cost for no new signal. Widen them once the org cache is subscribed
+# everywhere (P2).
 #
 # What is deliberately not here:
 #
@@ -400,13 +403,58 @@
           )
           "a project shell did not compose as org environment + extras (missing arrow, second package set, lost R_HOME, or an env override was dropped)";
       }
-      # The one check that builds. Scoped to x86_64-linux: the composition bug it
-      # guards (org set missing, or transitive R deps missing from R_LIBS_SITE, as
+      # The checks that build. Scoped to x86_64-linux: the composition bug they
+      # guard (org set missing, or transitive R deps missing from R_LIBS_SITE, as
       # in targets -> R6) is platform-independent, so building the closure on
       # darwin and arm too would only triple CI time. See the header.
       // lib.optionalAttrs (system == "x86_64-linux") {
         opi-env-loads-transitive-deps = pkgs.runCommandLocal "check-opi-env-loads-transitive-deps" {} ''
           ${baseEnv.package}/bin/Rscript -e 'library(targets); stopifnot(requireNamespace("R6", quietly = TRUE)); cat("ok\n")'
+          touch $out
+        '';
+
+        # fastexcel is built from GitHub with its own Rust build, not from CRAN,
+        # so check that the runtime closure loads it and reads a workbook, from a
+        # file and from a raw vector (as ojoutils::gcs_read_excel() passes it).
+        # The workbook is the smallest .xlsx that holds one sheet, zipped here.
+        # The check also writes a workbook to a raw vector with write_excel() and
+        # reads it back.
+        opi-env-reads-excel = pkgs.runCommandLocal "check-opi-env-reads-excel" {nativeBuildInputs = [pkgs.zip];} ''
+          mkdir -p book/_rels book/xl/_rels book/xl/worksheets
+          cat > 'book/[Content_Types].xml' <<'EOF'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>
+          EOF
+          cat > book/_rels/.rels <<'EOF'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>
+          EOF
+          cat > book/xl/workbook.xml <<'EOF'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>
+          EOF
+          cat > book/xl/_rels/workbook.xml.rels <<'EOF'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>
+          EOF
+          cat > book/xl/worksheets/sheet1.xml <<'EOF'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>city</t></is></c><c r="B1" t="inlineStr"><is><t>n</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>Tulsa</t></is></c><c r="B2"><v>2</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>Norman</t></is></c><c r="B3"><v>3</v></c></row></sheetData></worksheet>
+          EOF
+          (cd book && zip -q -X -r ../book.xlsx '[Content_Types].xml' _rels xl)
+          ${baseEnv.package}/bin/Rscript -e '
+            library(fastexcel)
+            from_file <- read_excel("book.xlsx", as = "data.frame")
+            stopifnot(identical(from_file$city, c("Tulsa", "Norman")), identical(as.numeric(from_file$n), c(2, 3)))
+            bytes <- readBin("book.xlsx", "raw", file.size("book.xlsx"))
+            from_raw <- read_excel(bytes, as = "tibble")
+            stopifnot(inherits(from_raw, "tbl_df"), identical(from_raw$city, from_file$city))
+            written <- write_excel(data.frame(city = c("Tulsa", "Norman"), n = c(2, 3)))
+            stopifnot(is.raw(written))
+            round_trip <- read_excel(written, as = "data.frame")
+            stopifnot(identical(round_trip$city, c("Tulsa", "Norman")), identical(as.numeric(round_trip$n), c(2, 3)))
+            cat("ok\n")
+          '
           touch $out
         '';
       };
