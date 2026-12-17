@@ -14,7 +14,10 @@ in
       # first-class attributes for the resolver, the base shell, and consumers.
       rPackages = prev.rPackages.override {
         overrides =
-          (import ./r-public.nix {pkgs = prev;})
+          (import ./r-public.nix {
+            inherit final;
+            pkgs = prev;
+          })
           // (import ../lib/orgPackages.nix {
             inherit inputs lib;
             system = prev.stdenv.hostPlatform.system;
